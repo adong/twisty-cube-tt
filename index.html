@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#5b4bd6">
+<title>TT Twisty Cube · Teddy &amp; Tommy</title>
+<!-- The game's icon: the same emoji as its card on the dashboard, on a coloured tile. It's the browser tab's icon (the SVG, then
+     a PNG drawn below) and the iPad home screen's (apple-touch-icon). The device's own emoji font draws it: no image files. -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20x='2'%20y='2'%20width='60'%20height='60'%20rx='14'%20fill='%237b61ff'%20stroke='%2314121f'%20stroke-width='4'/%3E%3Ctext%20x='32'%20y='44'%20font-size='36'%20text-anchor='middle'%3E%F0%9F%A7%A9%3C/text%3E%3C/svg%3E">
+<script>
+  (function (emoji, tile) {
+    function draw(size, framed) {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const g = c.getContext('2d');
+      if (!g) return '';
+      const u = size / 64;
+      g.fillStyle = tile;
+      if (framed) { // the tab: a rounded tile with the dashboard's dark outline
+        g.beginPath();
+        if (g.roundRect) g.roundRect(2 * u, 2 * u, 60 * u, 60 * u, 14 * u); else g.rect(2 * u, 2 * u, 60 * u, 60 * u);
+        g.fill();
+        g.lineWidth = 4 * u;
+        g.strokeStyle = '#14121f';
+        g.stroke();
+      } else g.fillRect(0, 0, size, size); // the home screen: iOS rounds the corners itself
+      g.font = `${Math.round(size * (framed ? 0.56 : 0.62))}px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif`;
+      g.textAlign = 'center';
+      const m = g.measureText(emoji);
+      const up = m.actualBoundingBoxAscent || size * 0.4, down = m.actualBoundingBoxDescent || 0;
+      g.fillText(emoji, size / 2, size / 2 + (up - down) / 2);
+      try { return c.toDataURL('image/png'); } catch (e) { return ''; }
+    }
+    const tab = draw(64, true), home = draw(180, false);
+    if (tab) document.querySelector('link[rel="icon"]').href = tab;
+    if (home) {
+      const l = document.createElement('link');
+      l.rel = 'apple-touch-icon';
+      l.href = home;
+      document.head.appendChild(l);
+    }
+  })('🧩', '#7b61ff');
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root { --ink: #14121f; --yellow: #ffd400; --pink: #ff3d7f; --display: 'Bungee', 'Arial Black', Impact, sans-serif; --u: min(1vw, 1.6vh); }
+html.lang-zh { --display: 'Bungee', "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", 'Arial Black', sans-serif; }
+@media (max-aspect-ratio: 1/1) { :root { --u: min(1.75vw, 1.1vh); } }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 100%; height: 100%; overflow: hidden; color: #fff; font-family: 'Rubik', system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+body { background: linear-gradient(#5b4bd6, #9b7bff 62%, #ffcf7a 62%, #ffb84d); }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.gone { display: none !important; }
+#game, #fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 2; }
+#fx { z-index: 9; }
+.screen { position: fixed; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; padding: max(1.6vh, env(safe-area-inset-top)) 16px max(1.6vh, env(safe-area-inset-bottom)); }
+.t { font-family: var(--display); -webkit-text-stroke: calc(var(--u) * .3) var(--ink); paint-order: stroke fill; text-shadow: 0 calc(var(--u) * .4) 0 var(--ink); line-height: 1.05; text-align: center; }
+.head { font-size: calc(var(--u) * 4.8); margin-top: 1.5vh; } .y { color: var(--yellow); }
+.slot { min-width: 0; min-height: 0; }
+.card, .btn, .choice, .sign, .key, .hold, .round { transition: transform .08s; } .card:active, .btn:active, .choice:active, .sign:active, .key:active, .round:active { transform: translateY(4px); }
+
+#logo { font-size: calc(var(--u) * 6.4); margin-top: 1vh; }
+.mid { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; gap: 3vw; }
+#titleSlot { width: 36vw; height: 100%; }
+.sign { position: relative; width: calc(var(--u) * 25); height: calc(var(--u) * 14); border-radius: calc(var(--u) * 2); background: linear-gradient(#e0a25c, #bd7a37); border: calc(var(--u) * .6) solid #7a4a1c; box-shadow: 0 calc(var(--u) * .8) 0 var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--u); font-size: calc(var(--u) * 2.9); transform: rotate(-3deg); flex-shrink: 0; }
+.sign + .slot + .sign { transform: rotate(3deg); } .sign:hover { filter: brightness(1.08); }
+.sign::after { content: ''; position: absolute; top: 100%; left: calc(50% - var(--u)); width: calc(var(--u) * 2); height: calc(var(--u) * 7); background: #7a4a1c; margin-top: calc(var(--u) * 1.4); }
+.sign b { font-weight: 400; font-size: 1.5em; line-height: 1; }
+#cards { display: flex; gap: calc(var(--u) * 1.1); padding-top: 12px; }
+.card { width: calc(var(--u) * 10); border-radius: calc(var(--u) * 1.6); background: rgba(255,255,255,.8); border: 3px solid #fff; color: var(--ink); font-family: var(--display); font-size: calc(var(--u) * 1.45); padding: calc(var(--u) * .4); display: flex; flex-direction: column; align-items: center; }
+.card img { width: 100%; aspect-ratio: 1; } .card.on { background: var(--yellow); box-shadow: 0 0 0 4px var(--ink); transform: translateY(calc(var(--u) * -1)); }
+
+.panel { width: calc(var(--u) * 36); height: calc(var(--u) * 35); border-radius: calc(var(--u) * 3); border: calc(var(--u) * .7) solid #fff; box-shadow: 0 var(--u) 0 var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: space-evenly; font-size: calc(var(--u) * 4); }
+.panel small { font-size: calc(var(--u) * 2.1); font-weight: 800; color: var(--ink); }
+.choice.on { outline: 5px solid var(--yellow); outline-offset: 4px; }
+#goSolo { background: #ffc93c; } .cpu { background: #4ab8ff; }
+.duo { display: flex; gap: calc(var(--u) * 2); } .duo img, .duoBig img { height: calc(var(--u) * 17); }
+.cubes { display: grid; grid-template-columns: repeat(3, calc(var(--u) * 4.4)); gap: calc(var(--u) * .5); padding: calc(var(--u) * .7); background: var(--ink); border-radius: calc(var(--u) * 1.2); transform: rotate(-6deg); }
+.cubes i { aspect-ratio: 1; border-radius: 20%; background: var(--c); }
+.row { display: flex; gap: calc(var(--u) * 1.4); align-items: center; justify-content: center; }
+.btn { border-radius: calc(var(--u) * 1.6); border: 3px solid #fff; background: rgba(255,255,255,.85); color: var(--ink); font-family: var(--display); font-size: calc(var(--u) * 2.2); min-height: 44px; padding: calc(var(--u) * .9) calc(var(--u) * 1.6); box-shadow: 0 5px 0 var(--ink); white-space: nowrap; }
+.btn.on, .btn.go { background: var(--yellow); outline: 4px solid var(--ink); outline-offset: 0; box-shadow: 0 5px 0 4px var(--ink); } .btn.go { font-size: calc(var(--u) * 3); }
+.pl { display: flex; flex-direction: column; align-items: center; gap: 1vh; font-size: calc(var(--u) * 3.2); } .pl img { height: calc(var(--u) * 25); }
+.stage { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; } .stage > img { height: calc(var(--u) * 30); min-width: 0; } #mixSlot { width: calc(var(--u) * 44); height: calc(var(--u) * 44); max-height: 100%; }
+#mixMe, #mixFoe { height: calc(var(--u) * 26) !important; } #mixFoe { margin-left: calc(var(--u) * -6); }
+
+#tint { position: fixed; z-index: 1; top: 0; bottom: 0; right: 0; width: 50%; background: rgba(255,61,127,.32); }
+#steps { display: flex; gap: calc(var(--u) * 1.2); height: calc(var(--u) * 4.4); }
+.step { border-radius: 14px; background: rgba(255,255,255,.88); color: var(--ink); padding: .35em .9em; font-family: var(--display); font-size: calc(var(--u) * 1.9); border: 3px solid #fff; white-space: nowrap; } .step.on { background: var(--yellow); }
+#timer { font-size: calc(var(--u) * 6); font-variant-numeric: tabular-nums; min-height: 1.1em; }
+.arena { flex: 1; min-height: 0; width: 100%; display: flex; }
+.side { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; align-items: center; } .side .slot { flex: 1; width: 100%; cursor: grab; }
+.solo #side0 > .pill { display: none; } .solo .pad, .cpu .pad { position: absolute; left: max(16px, env(safe-area-inset-left)); bottom: 16px; }
+#play.cpu .side .slot { margin-bottom: calc(var(--u) * 7); } #play.cpu, #play.two { background: none; } .cpu #timer, .two #timer { position: absolute; }
+.pill { display: flex; align-items: center; gap: .5em; background: rgba(20,18,31,.6); border: 3px solid #fff; border-radius: 99px; padding: .25em 1em .25em .35em; font-family: var(--display); font-size: calc(var(--u) * 2); white-space: nowrap; } .pill img { width: 2.2em; height: 2.2em; border-radius: 50%; background: #ffe2a6; }
+#mixed { position: absolute; left: 50%; bottom: 16px; transform: translateX(-50%); font-size: calc(var(--u) * 1.6); } .solo #mixed { left: 16px; top: 16px; bottom: auto; transform: none; }
+.pad { display: flex; align-items: flex-end; gap: calc(var(--u) * 1.2); z-index: 4; padding-bottom: 4px; }
+.keys { display: grid; grid-template-columns: repeat(3, max(44px, calc(var(--u) * 4.4))); gap: 8px 6px; }
+.key { height: max(44px, calc(var(--u) * 4.4)); border-radius: 10px; background: #fff; color: var(--ink); border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--ink); font: 400 22px var(--display); } .k-up { grid-column: 2; } .k-left { grid-column: 1; }
+.key.hit { background: var(--yellow); transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); } .key.tip { background: #4dff88; animation: beat .7s infinite; } @keyframes beat { 50% { transform: scale(1.18); } }
+.hold { width: 74px; height: 62px; border-radius: 12px; background: #fff; border: 3px solid var(--ink); box-shadow: 0 5px 0 var(--ink); color: var(--ink); font: 400 12px var(--display); display: grid; place-items: center; padding: 5px; } .hold i { width: 24px; height: 24px; border: 5px solid #f0c800; border-radius: 7px; } .hold.on { background: var(--yellow); } .hold.on i { border-color: var(--ink); }
+.round { position: fixed; z-index: 6; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 6px 0 var(--ink); }
+#pauseBtn { right: 16px; top: 14px; width: 52px; height: 52px; border-radius: 16px; background: #fff; color: var(--ink); font-size: 24px; }
+#callBtn { position: absolute; right: 18px; bottom: 20px; width: clamp(72px, calc(var(--u) * 11), 120px); aspect-ratio: 1; background: #ff8f1f; padding: 5px; } #callBtn img { width: 100%; border-radius: 50%; background: #ffe2a6; display: block; } #callFive { font-size: 44px; } #callBtn kbd { position: absolute; left: -8px; top: -8px; width: 34px; height: 34px; line-height: 28px; border-radius: 10px; background: #fff; border: 3px solid var(--ink); color: var(--ink); font: 400 18px/28px var(--display); }
+#buddy { position: fixed; z-index: 5; right: calc(var(--u) * 13); bottom: -4px; transform: translateY(110%); transition: transform .3s cubic-bezier(.3,1.6,.5,1); pointer-events: none; } #buddy.in { transform: none; } #buddyImg { height: calc(var(--u) * 26 * var(--k, .8)); display: block; }
+#treat { position: absolute; left: 0; top: 10%; font-size: calc(var(--u) * 5); opacity: 0; } #buddy.in #treat { animation: toss 1.4s .3s ease-out; } @keyframes toss { 0% { opacity: 1; } 50% { transform: translate(-14vw, -14vh) rotate(-200deg); opacity: 1; } 100% { transform: translate(-28vw, 4vh) rotate(-400deg); opacity: 0; } }
+#toasts { position: fixed; z-index: 8; top: 24%; left: 0; right: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none; } .toast { font-family: var(--display); font-size: calc(var(--u) * 4); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; text-align: center; padding: 0 12px; animation: up 2.6s forwards; } .toast.go { color: var(--yellow); font-size: calc(var(--u) * 6); } .toast.small { font-size: max(18px, calc(var(--u) * 3)); }
+@keyframes up { 0% { transform: scale(.4); opacity: 0; } 10% { transform: scale(1.1); opacity: 1; } 16% { transform: none; } 80% { opacity: 1; } 100% { transform: translateY(-24px); opacity: 0; } }
+#winBody { height: calc(var(--u) * 40); } #winBody.jump { animation: hop .7s infinite; } @keyframes hop { 50% { transform: translateY(-5%); } }
+#winInfo { display: flex; flex-direction: column; align-items: center; gap: 1.2vh; } #winInfo .total { font-family: var(--display); font-size: calc(var(--u) * 5.4); color: var(--yellow); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; } #winInfo .note { font-family: var(--display); font-size: calc(var(--u) * 2.2); -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
+#winSlot { width: calc(var(--u) * 27); height: calc(var(--u) * 27); }
+#pause { z-index: 20; background: rgba(20,18,31,.6); justify-content: center; } #pause .btn { font-size: 34px; width: 92px; height: 84px; }
+#loading { position: fixed; inset: 0; z-index: 30; background: #5b4bd6; display: grid; place-items: center; font-size: 80px; }
+@media (max-aspect-ratio: 1/1) { /* a phone or iPad held upright */
+  #title .mid { flex-wrap: wrap; gap: 0 4vw; align-content: center; } #titleSlot { order: -1; width: 100%; height: 45%; } #cards { flex-wrap: wrap; justify-content: center; } .card { width: calc(var(--u) * 12); }
+  #title .mid { margin-bottom: calc(var(--u) * 8); }
+  #title .mid, #one .mid, #two .mid { padding-left: 46px; } .sign { width: 38vw; height: 20vw; font-size: 4.4vw; } .panel { width: min(100%, calc(var(--u) * 42)) !important; }
+  #buddy { right: 4px; bottom: 130px; transform: translateY(calc(100% + 140px)); }
+  #one .mid { flex-direction: column; } .panel { height: calc(var(--u) * 33); width: calc(var(--u) * 42); } .stage { flex-wrap: wrap; align-content: center; } #mixSlot { order: -1; width: 100%; height: 46%; }
+  #win .stage { gap: 2vh 5vw; } #winSlot { width: calc(var(--u) * 22); }
+  #play:not(.solo) .arena { flex-direction: column; padding: 0 0 0 48px; } #tint { width: 100%; top: 50%; } #play.cpu .side .slot, #play.two .side .slot { margin-bottom: 0; } #play:not(.solo) #timer { left: 16px; font-size: calc(var(--u) * 5); }
+  #play:not(.solo) .pad { display: none; } #play.cpu .arena, #play.two .arena { padding-bottom: 90px; } .solo #mixed { top: auto; bottom: 150px; left: 50%; transform: translateX(-50%); } .solo .arena { padding-bottom: 190px; } #steps { margin-right: 60px; }
+}
+@media (max-height: 450px) { .pl img { height: calc(var(--u) * 20); } #two .head { margin-top: 0; } .pad { display: none; } #play.cpu .side .slot { margin-bottom: 0; } #play.solo #timer { position: absolute; top: 44px; left: 16px; } .solo #mixed { top: auto; bottom: 12px; } #pauseBtn { width: 46px; height: 46px; } }
+@media (prefers-reduced-motion: reduce) { #winBody.jump, .key.tip { animation: none; } }
+</style>
+</head>
+<body>
+<div id="tint" class="gone"></div>
+<canvas id="game"></canvas><canvas id="fx"></canvas>
+
+<div id="title" class="screen">
+  <div class="t y" id="logo"></div>
+  <div class="mid">
+    <button class="sign" id="goOne"><b>🙂</b><span class="t">1 PLAYER</span></button>
+    <div class="slot" id="titleSlot"></div>
+    <button class="sign" id="goTwoSign"><b>🙂🙂</b><span class="t">2 PLAYERS</span></button>
+  </div>
+  <div id="cards" role="group" aria-label="Who are you?"></div>
+</div>
+
+<div id="one" class="screen gone">
+  <div class="t head">HOW DO YOU WANT TO PLAY?</div>
+  <div class="mid">
+    <button class="panel choice" id="goSolo"><span class="cubes"><i style="--c:#e8372c"></i><i style="--c:#ffd400"></i><i style="--c:#2468e8"></i><i style="--c:#1fae5b"></i><i style="--c:#fff"></i><i style="--c:#ff8a1f"></i><i style="--c:#ffd400"></i><i style="--c:#2468e8"></i><i style="--c:#e8372c"></i></span><span class="t">SOLO</span><small>3 cubes, how fast?</small></button>
+    <div class="panel cpu"><div class="duo"><img id="oneMe" alt=""><img id="oneCpu" alt=""></div><span class="t">VS CPU</span><div class="row"><button class="btn choice" id="goEasy">🐣 EASY</button><button class="btn choice" id="goNormal">🔥 NORMAL</button></div></div>
+  </div>
+  <button class="btn homeBtn" aria-label="Home">🏠</button>
+</div>
+
+<div id="two" class="screen gone">
+  <div class="t head">WHO'S PLAYING?</div>
+  <div class="mid">
+    <div class="pl"><img id="p1Body" alt=""><div class="row"><button class="btn" id="p1Prev" aria-label="Before">◀</button><button class="btn" id="p1Next" aria-label="Next">▶</button></div><span class="t" id="p1Name"></span></div>
+    <span class="t" style="font-size:calc(var(--u)*6);color:var(--pink)">VS</span>
+    <div class="pl"><img id="p2Body" alt=""><div class="row"><button class="btn" id="p2Prev" aria-label="Before">◀</button><button class="btn" id="p2Next" aria-label="Next">▶</button></div><span class="t" id="p2Name"></span></div>
+  </div>
+  <div class="row" id="mixSize" style="margin-bottom:2.4vh"><button class="btn">EASY</button><button class="btn">MEDIUM</button><button class="btn">HARD</button></div>
+  <div class="row"><button class="btn homeBtn" aria-label="Home">🏠</button><button class="btn go" id="goTwo">GO!</button></div>
+</div>
+
+<div id="mixing" class="screen gone">
+  <div class="t head y" id="mixTitle"></div>
+  <div class="stage"><img id="mixBody" alt=""><div class="slot" id="mixSlot"></div><img id="mixMe" alt=""><img id="mixFoe" alt=""></div>
+</div>
+
+<div id="play" class="screen gone">
+  <div id="steps"><div></div><div></div><div></div></div>
+  <div class="t y" id="timer">0:00</div>
+  <div class="arena"><div class="side" id="side0"><div class="pill"><img id="face0" alt=""><span id="name0"></span></div><div class="slot" id="slot0"></div><div class="pad" id="pad0"><div class="keys"><button class="key k-up" data-dir="up" aria-label="Up">W</button><button class="key k-left" data-dir="left" aria-label="Left">A</button><button class="key k-down" data-dir="down" aria-label="Down">S</button><button class="key k-right" data-dir="right" aria-label="Right">D</button></div><button class="hold" aria-label="Move the yellow square" title="Move the yellow square"><i></i><span>SPACE</span></button></div></div><div class="side" id="side1"><div class="pill"><img id="face1" alt=""><span id="name1"></span></div><div class="slot" id="slot1"></div><div class="pad" id="pad1"><div class="keys"><button class="key k-up" data-dir="up" aria-label="Up">↑</button><button class="key k-left" data-dir="left" aria-label="Left">←</button><button class="key k-down" data-dir="down" aria-label="Down">↓</button><button class="key k-right" data-dir="right" aria-label="Right">→</button></div><button class="hold" aria-label="Move the yellow square" title="Move the yellow square"><i></i><span>ENTER</span></button></div></div></div>
+  <div class="pill" id="mixed"><img id="mixedFace" alt=""><span>MIXED IT</span></div>
+  <button class="round" id="callBtn" aria-label="Call your brother"><img id="callFace" alt=""><span id="callFive">🙌</span><kbd>T</kbd></button>
+</div>
+<div id="buddy"><img id="buddyImg" alt=""><span id="treat"></span></div>
+<button class="round gone" id="pauseBtn" title="Pause (P)" aria-label="Pause">⏸️</button>
+
+<div id="win" class="screen gone">
+  <div class="t head y" id="winTitle"></div>
+  <div class="stage" style="gap:5vw"><img id="winBody" alt=""><div id="winInfo"></div><div class="slot" id="winSlot"></div></div>
+  <div class="row"><button class="btn homeBtn" aria-label="Home">🏠</button><button class="btn go" id="againBtn">PLAY AGAIN</button></div>
+</div>
+
+<div id="pause" class="screen gone"><div class="row"><button class="btn on" id="pResume" aria-label="Keep playing">▶</button><button class="btn" id="pAgain" aria-label="Start again">🔄</button><button class="btn homeBtn" aria-label="Home">🏠</button></div></div>
+<div id="toasts"></div>
+<div id="loading">🧩</div>
+
+<script src="kit/three.min.js"></script>
+<script src="kit/gfx.js"></script>
+<script src="kit/people.js"></script>
+<script src="kit/roster.js"></script>
+<script src="kit/portraits.js"></script>
+<script src="kit/sound.js"></script>
+<script src="kit/lang.js"></script>
+<script src="kit/help.js"></script>
+<script src="js/title.js"></script>
+<script src="js/rules.js"></script>
+<script src="js/view.js"></script>
+<script src="js/people.js"></script>
+<script src="js/game.js"></script>
+<script src="js/keys.js"></script>
+<script src="js/zh.js"></script>
+</body>
+</html>
