@@ -25,6 +25,7 @@
   const stickerGeo = new T.ShapeGeometry(rounded(0.84, 0.16)), bodyGeo = new T.BoxGeometry(0.98, 0.98, 0.98);
   const bodyMat = new T.MeshStandardMaterial({ color: '#17151f', roughness: 0.5 });
   const mats = COLORS.map((c) => new T.MeshStandardMaterial({ color: c, roughness: 0.45 }));
+  const blank = new T.MeshStandardMaterial({ color: '#8d8a9c', roughness: 0.6 }); // a sticker nobody has coloured yet
   const ringShape = rounded(1.02, 0.2);
   ringShape.holes.push(rounded(0.8, 0.12, T.Path));
   const ringGeo = new T.ShapeGeometry(ringShape);
@@ -36,6 +37,17 @@
     [[-0.17 - k, -0.5 - k], [0.17 + k, -0.5 - k], [0.17 + k, 0.02 - k], [0.46 + k * 2.2, 0.02 - k], [0, 0.6 + k * 1.6], [-0.46 - k * 2.2, 0.02 - k], [-0.17 - k, 0.02 - k]].forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y)));
     return new T.ShapeGeometry(s);
   };
+  // the solver's arrow: round and round on one side. Drawn turning clockwise; flipped over for the other way.
+  const curved = (k) => {
+    const s = new T.Shape(), R = 1.08 + k, r = 0.72 - k, a0 = 2.5 + k * 0.6, a1 = -0.75;
+    s.absarc(0, 0, R, a0, a1, true); s.absarc(0, 0, r, a1, a0, false); s.closePath();
+    const h = new T.Shape(), c = Math.cos(a1), n = Math.sin(a1), w = 0.44 + k * 1.9, len = 0.62 + k * 1.7, b = k;
+    h.moveTo((0.9 + w) * c - b * n, (0.9 + w) * n + b * c);
+    h.lineTo((0.9 - w) * c - b * n, (0.9 - w) * n + b * c);
+    h.lineTo(0.9 * c + len * n, 0.9 * n - len * c);
+    return new T.ShapeGeometry([s, h], 24);
+  };
+  const FLIP = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(new V3(0, 0, -1), new V3(0, -1, 0), new V3(-1, 0, 0))); // yellow on top, orange in front, blue on the right
   const flat = (c) => new T.MeshBasicMaterial({ color: c, side: T.DoubleSide });
 
   class View {
@@ -52,7 +64,16 @@
       const back = new T.Mesh(arrowGeo(0.08), flat('#14121f')), front = new T.Mesh(arrowGeo(0), flat('#4dff88'));
       front.position.z = 0.02;
       this.arrow.add(back, front);
-      this.g.add(this.ring, this.arrow);
+      this.swirl = new T.Group();
+      const sb = new T.Mesh(curved(0.09), flat('#14121f')), sf = new T.Mesh(curved(0), flat('#4dff88'));
+      sf.position.z = 0.03;
+      this.swirl.add(sb, sf);
+      this.swirl.visible = false;
+      this.g.add(this.ring, this.arrow, this.swirl);
+      this.flipped = false;
+      this.base = new T.Quaternion();
+      this.sideTip = null;          // the solver's next turn
+      this.flash = null;            // pieces that can't be right
       this.cur = { x: 1, y: 1 };
       this.showRing = false;
       this.tip = null;
@@ -71,9 +92,10 @@
         const m = new T.Mesh(bodyGeo, bodyMat);
         m.position.set(...k.p);
         for (const s of k.st) {
-          const f = new T.Mesh(stickerGeo, mats[s.c]), n = new V3(...s.n);
+          const f = new T.Mesh(stickerGeo, mats[s.c] || blank), n = new V3(...s.n);
           f.quaternion.setFromUnitVectors(AX.z, n);
           f.position.copy(n.multiplyScalar(0.497));
+          f.userData = { s, k };
           m.add(f);
         }
         this.g.add(m);
@@ -89,10 +111,18 @@
     begin() {
       const j = this.queue.shift();
       if (!j) return;
-      const at = { x: 0, y: 1 }[j.t.a];
+      const at = { x: 0, y: 1, z: 2 }[j.t.a];
       const list = this.cube.pieces.map((k, i) => (k.p[at] === j.t.l ? this.meshes[i] : null)).filter(Boolean);
       this.anim = { ...j, e: 0, list: list.map((m) => ({ m, p: m.position.clone(), q: m.quaternion.clone() })) };
       this.cube.turn(j.t); // the rules move at once; the picture catches up
+    }
+    repaint() { this.meshes.forEach((m) => m.children.forEach((f) => { f.material = mats[f.userData.s.c] || blank; })); }
+    face(px, py) { // the sticker under a finger: { s: { n, c }, k: its piece } or null
+      const b = this.box(), rc = new T.Raycaster();
+      this.g.updateMatrixWorld();
+      rc.setFromCamera(new T.Vector2(((px - b.x) / b.s) * 2 - 1, 1 - ((py - b.y) / b.s) * 2), cam);
+      const h = rc.intersectObjects(this.meshes, true).find((o) => o.object.userData.s);
+      return h ? h.object.userData : null;
     }
     get busy() { return !!this.anim; }
     update(dt, time) {
@@ -107,6 +137,22 @@
       this.eye.x += (this.look.x - this.eye.x) * s;
       this.eye.y += (this.look.y - this.eye.y) * s;
       this.g.rotation.set(TILT + this.eye.x, YAW + this.eye.y + this.spin * time, 0);
+      this.base.slerp(this.flipped ? FLIP : new T.Quaternion(), s);
+      this.g.quaternion.multiply(this.base);
+      if (this.flash || this.flashed) {
+        const on = 1 + (this.flash ? 0.16 * Math.sin(time * 9) : 0);
+        this.meshes.forEach((m) => m.children.forEach((f) => f.scale.setScalar(this.flash && this.flash.includes(f.userData.k.p.join()) ? on : 1)));
+        this.flashed = !!this.flash;
+      }
+      this.swirl.visible = !!this.sideTip && !this.busy;
+      if (this.sideTip) {
+        const t = this.sideTip, n = AX[t.a].clone().multiplyScalar(t.l), cw = t.q === -t.l;
+        this.swirl.quaternion.setFromUnitVectors(AX.z, n);
+        if (t.a === 'z' && t.l < 0) this.swirl.quaternion.setFromAxisAngle(AX.y, Math.PI);
+        this.swirl.scale.set(cw ? 1 : -1, 1, 1);
+        this.swirl.quaternion.multiply(new T.Quaternion().setFromAxisAngle(AX.z, (cw ? -1 : 1) * ((time * 0.8) % 1) * 0.9));
+        this.swirl.position.copy(n.multiplyScalar(1.56));
+      }
       this.ring.visible = this.showRing && !this.busy;
       this.ring.position.set(this.cur.x, this.cur.y, 1.53);
       this.arrow.visible = !!this.tip && !this.busy;

@@ -1,14 +1,15 @@
 /* The cube's rules, with no graphics, so node can check them (tools/check.js). Exposes TC.
    A turn is { a: 'x' | 'y', l: -1 | 0 | 1, q: 1 | -1 }: axis, layer, quarter turn (right-hand rule).
+   (The solver for a real cube also turns 'z', the front and back.)
    Players turn columns (x) and rows (y) only; that still reaches every mix, since turning all three = turning the cube.
    `path` is every turn since solved, with cancelling turns removed. Undoing its last turn always leads home, so the
    brother's tip and the CPU can never get lost. */
 (function (root) {
   'use strict';
-  const AX = { x: 0, y: 1 };
+  const AX = { x: 0, y: 1, z: 2 };
   const KEYS = { up: { a: 'x', q: -1 }, down: { a: 'x', q: 1 }, left: { a: 'y', q: -1 }, right: { a: 'y', q: 1 } };
 
-  const rot = (v, a, q) => (a === 'x' ? [v[0], -q * v[2] || 0, q * v[1] || 0] : [q * v[2] || 0, v[1], -q * v[0] || 0]);
+  const rot = (v, a, q) => (a === 'x' ? [v[0], -q * v[2] || 0, q * v[1] || 0] : a === 'z' ? [-q * v[1] || 0, q * v[0] || 0, v[2]] : [q * v[2] || 0, v[1], -q * v[0] || 0]);
 
   class Cube {
     constructor() {

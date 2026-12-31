@@ -113,12 +113,18 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 #winBody { height: calc(var(--u) * 40); } #winBody.jump { animation: hop .7s infinite; } @keyframes hop { 50% { transform: translateY(-5%); } }
 #winInfo { display: flex; flex-direction: column; align-items: center; gap: 1.2vh; } #winInfo .total { font-family: var(--display); font-size: calc(var(--u) * 5.4); color: var(--yellow); -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; } #winInfo .note { font-family: var(--display); font-size: calc(var(--u) * 2.2); -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
 #winSlot { width: calc(var(--u) * 27); height: calc(var(--u) * 27); }
+#goMy { margin-top: 4px; } #title .mid { min-height: 0; }
+#mySlot { flex: 1; width: 100%; cursor: pointer; } #mySub { font-size: max(15px, calc(var(--u) * 2.4)); margin-top: .8vh; } #myCount { font-size: calc(var(--u) * 4); min-width: 4.2em; }
+#paintBar { display: flex; flex-direction: column; gap: 1.6vh; } #stepBar .go { font-size: calc(var(--u) * 4); padding: .35em .9em; }
+.paint { width: max(46px, calc(var(--u) * 7)); height: max(46px, calc(var(--u) * 7)); border-radius: 14px; background: var(--c); border: 4px solid var(--ink); color: var(--ink); font: 400 max(15px, calc(var(--u) * 2)) var(--display); box-shadow: 0 4px 0 var(--ink); } .paint.on { outline: 5px solid #fff; transform: translateY(-5px) scale(1.08); } .paint.full { opacity: .45; }
+#mySolve:not(.ready) { opacity: .5; } #mySolve.ready, #myFlip.now { animation: beat 1s infinite; }
 #pause { z-index: 20; background: rgba(20,18,31,.6); justify-content: center; } #pause .btn { font-size: 34px; width: 92px; height: 84px; }
 #loading { position: fixed; inset: 0; z-index: 30; background: #5b4bd6; display: grid; place-items: center; font-size: 80px; }
 @media (max-aspect-ratio: 1/1) { /* a phone or iPad held upright */
   #title .mid { flex-wrap: wrap; gap: 0 4vw; align-content: center; } #titleSlot { order: -1; width: 100%; height: 45%; } #cards { flex-wrap: wrap; justify-content: center; } .card { width: calc(var(--u) * 12); }
   #title .mid { margin-bottom: calc(var(--u) * 8); }
   #title .mid, #one .mid, #two .mid { padding-left: 46px; } .sign { width: 38vw; height: 20vw; font-size: 4.4vw; } .panel { width: min(100%, calc(var(--u) * 42)) !important; }
+  #solver { padding-left: 8px; padding-right: 8px; } #solver .row { gap: 8px; } #mySlot { padding-left: 40px; } #stepBar .btn { padding-left: 10px; padding-right: 10px; } #stepBar .go { font-size: 21px; } #myCount { font-size: 21px; min-width: 3.4em; }
   #buddy { right: 4px; bottom: 130px; transform: translateY(calc(100% + 140px)); }
   #one .mid { flex-direction: column; } .panel { height: calc(var(--u) * 33); width: calc(var(--u) * 42); } .stage { flex-wrap: wrap; align-content: center; } #mixSlot { order: -1; width: 100%; height: 46%; }
   #win .stage { gap: 2vh 5vw; } #winSlot { width: calc(var(--u) * 22); }
@@ -140,6 +146,7 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
     <div class="slot" id="titleSlot"></div>
     <button class="sign" id="goTwoSign"><b>🙂🙂</b><span class="t">2 PLAYERS</span></button>
   </div>
+  <button class="btn" id="goMy">🎨 SOLVE MY CUBE</button>
   <div id="cards" role="group" aria-label="Who are you?"></div>
 </div>
 
@@ -166,6 +173,15 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 <div id="mixing" class="screen gone">
   <div class="t head y" id="mixTitle"></div>
   <div class="stage"><img id="mixBody" alt=""><div class="slot" id="mixSlot"></div><img id="mixMe" alt=""><img id="mixFoe" alt=""></div>
+</div>
+
+<div id="solver" class="screen gone">
+  <div class="t head y" id="myHead"></div>
+  <div class="t" id="mySub"></div>
+  <div class="slot" id="mySlot"></div>
+  <div id="paintBar"><div id="palette" class="row"></div>
+    <div class="row"><button class="btn homeBtn" aria-label="Home">🏠</button><button class="btn" id="myClear" aria-label="Start with a clean cube" title="Start with a clean cube">🧽</button><button class="btn" id="myRandom" aria-label="Try a random cube" title="Try a random cube">🎲</button><button class="btn" id="myFlip">FLIP</button><button class="btn go" id="mySolve">SOLVE IT!</button></div></div>
+  <div id="stepBar" class="row"><button class="btn homeBtn" aria-label="Home">🏠</button><button class="btn" id="myEdit" aria-label="Change the colours" title="Change the colours">🎨</button><button class="btn" id="myBack" aria-label="One turn back" title="One turn back">◀</button><span class="t" id="myCount"></span><button class="btn go" id="myNext" title="I did it! Next turn">NEXT ▶</button></div>
 </div>
 
 <div id="play" class="screen gone">
@@ -198,9 +214,11 @@ button { font: inherit; color: inherit; background: none; border: 0; cursor: poi
 <script src="kit/help.js"></script>
 <script src="js/title.js"></script>
 <script src="js/rules.js"></script>
+<script src="js/solver.js"></script>
 <script src="js/view.js"></script>
 <script src="js/people.js"></script>
 <script src="js/game.js"></script>
+<script src="js/mycube.js"></script>
 <script src="js/keys.js"></script>
 <script src="js/zh.js"></script>
 </body>

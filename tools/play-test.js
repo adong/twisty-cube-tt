@@ -79,3 +79,61 @@ window.playTest = async function ({ mirror = false } = {}) {
     g.live();
   }
 };
+/* SOLVE MY CUBE: colours a random real cube with taps, follows every arrow, and tries wrong cubes. await solverTest() */
+window.solverTest = async function ({ lie = false } = {}) {
+  localStorage.setItem('claudeGames.muted', '1');
+  const g = window.game, v = g.views.my, $ = (i) => document.getElementById(i), slot = $('mySlot');
+  const ok = (c, m) => { if (!c) throw new Error('FAIL ' + m); };
+  const tap = (x, y) => { for (const t of ['pointerdown', 'pointerup']) slot.dispatchEvent(new PointerEvent(t, { pointerId: 3, clientX: x, clientY: y, bubbles: true, cancelable: true })); };
+  const names = ['Red', 'Orange', 'White', 'Yellow', 'Green', 'Blue'], P = new THREE.Vector3();
+  const colour = (c) => $('palette').querySelector(`[aria-label="${names[c]}"]`).click();
+  const same = (a, b) => a.p.join() === b.p.join();
+  // tap every sticker you can see that isn't the right colour yet
+  function side(real) {
+    const b = v.box(), cam = new THREE.PerspectiveCamera(30, 1, 0.1, 50); cam.position.z = 10.6; cam.updateMatrixWorld();
+    let n = 0;
+    for (const m of v.meshes) for (const f of m.children) {
+      const { s, k } = f.userData, want = real.pieces.find((q) => same(q, k)).st.find((q) => q.n.join() === s.n.join()).c;
+      if (k.st.length === 1 || s.c === want) continue;
+      v.g.updateMatrixWorld(); f.getWorldPosition(P); P.project(cam);
+      const x = b.x + ((P.x + 1) / 2) * b.s, y = b.y + ((1 - P.y) / 2) * b.s, hit = v.face(x, y);
+      if (!hit || hit.s !== s) continue;
+      colour(want); tap(x, y); n++;
+      ok(s.c === want, 'a tap colours the sticker under it');
+    }
+    return n;
+  }
+  try {
+    g.step(0.1); g.home(); $('goMy').click(); $('myClear').click(); g.step(2);
+    ok(TC.my.info().blanks === 48, 'a clean cube has 48 to colour');
+    const real = TC.solver.random();
+    const a = side(real); ok(a === 24, `3 sides show 24 stickers to colour (${a})`);
+    $('mySolve').click(); ok(!TC.my.info().turns, "it can't be solved from 3 sides"); // this also flips it over
+    g.step(2);
+    const b = side(real); ok(b === 24, `the other 3 sides show the other 24 (${b})`);
+    ok(TC.my.info().blanks === 0, 'all coloured');
+    $('mySolve').click(); g.step(2);
+    const list = TC.my.info().turns; ok(list, 'it finds the turns');
+    // follow along with the real cube, reading only what the screen says
+    const SIDE = { WHITE: ['y', 1], YELLOW: ['y', -1], RED: ['x', 1], ORANGE: ['x', -1], GREEN: ['z', 1], BLUE: ['z', -1] };
+    for (let i = 0; i < list.length; i++) {
+      const [ax, l] = SIDE[$('myHead').textContent.split(' ')[2]], cw = v.swirl.scale.x > 0;
+      ok(v.swirl.visible, 'an arrow shows');
+      const n = new THREE.Vector3(0, 0, 1).applyQuaternion(v.swirl.getWorldQuaternion(new THREE.Quaternion()));
+      ok(n.z > 0.25, `the arrow faces you (${ax}${l})`);
+      real.turn({ a: ax, l, q: (cw ? -l : l) * (lie ? -1 : 1) });
+      if (i === 3) { $('myNext').click(); g.step(1); $('myBack').click(); g.step(1); ok(TC.my.info().at === 3, 'one turn back'); }
+      $('myNext').click(); g.step(1.5);
+      ok(g.info().screen === 'win' || v.cube.pieces.every((k, j) => k.p.every((c, a) => Math.abs(v.meshes[j].position.toArray()[a] - c) < 1e-6)), `the picture matches the cube after turn ${i + 1}`);
+    }
+    ok(real.solved(), 'the real cube is solved');
+    ok(g.info().screen === 'win', 'the party');
+    // a cube that can't be real
+    g.home(); $('goMy').click(); $('myRandom').click(); g.step(1);
+    const k = v.meshes.flatMap((m) => m.children).map((f) => f.userData).filter((o) => o.k.p.join() === '0,1,1');
+    [k[0].s.c, k[1].s.c] = [k[1].s.c, k[0].s.c];
+    $('mySolve').click(); ok(!TC.my.info().turns, 'a flipped edge is refused');
+    g.home();
+    return { pass: true, turns: list.length };
+  } catch (e) { g.home(); return { pass: false, error: e.message }; } finally { g.live(); }
+};

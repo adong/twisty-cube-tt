@@ -15,7 +15,7 @@
   const HOLD = [['Space', 'KeyF'], ['Enter', 'ShiftRight']];   // hold: move the yellow square
   const PEEK = [['KeyQ', 'KeyE'], ['KeyK', 'KeyL']];         // hold: look at the other sides
 
-  const views = { title: new TC.View($('titleSlot')), mix: new TC.View($('mixSlot')), a: new TC.View($('slot0')), b: new TC.View($('slot1')), win: new TC.View($('winSlot')) };
+  const views = { title: new TC.View($('titleSlot')), mix: new TC.View($('mixSlot')), a: new TC.View($('slot0')), b: new TC.View($('slot1')), win: new TC.View($('winSlot')), my: new TC.View($('mySlot')) };
   TC.mix(4, () => 0.3).forEach((t) => views.title.cube.turn(t));
   views.title.reset(views.title.cube);
   views.title.spin = 0.7;
@@ -29,7 +29,7 @@
   // ---------- screens ----------
   function show(s) {
     G.screen = s;
-    for (const id of ['title', 'one', 'two', 'mixing', 'play', 'win']) $(id).classList.toggle('gone', id !== s);
+    for (const id of ['title', 'one', 'two', 'mixing', 'play', 'win', 'solver']) $(id).classList.toggle('gone', id !== s);
     $('pauseBtn').classList.toggle('gone', s !== 'play');
     if (s !== 'play') $('tint').classList.add('gone');
     held.clear();
@@ -209,7 +209,7 @@
     }
     if (lost) S.music('over'); else { P.confetti(); S.powerup(); S.music('title'); }
   }
-  const again = () => { S.click(); if (G.mode === 'solo') startSolo(); else startRace(G.mode, G.hard); };
+  const again = () => { S.click(); if (G.mode === 'solver') TC.my.open(); else if (G.mode === 'solo') startSolo(); else startRace(G.mode, G.hard); };
 
   // ---------- your brother ----------
   const TREATS = ['🍦', '💧', '🧃', '🍪', '🍉', '🍌'];
@@ -286,7 +286,7 @@
     if (G.greet > 0 && ((G.greet -= dt) <= 0 || G.screen !== 'play')) { G.greet = 0; $('buddy').classList.remove('in'); }
     onScreen().forEach((v) => v.update(dt, G.time));
   }
-  const onScreen = () => ({ title: [views.title], mixing: [views.mix], play: sides.filter((s) => s.on).map((s) => s.v), win: [views.win] }[G.screen] || []);
+  const onScreen = () => ({ title: [views.title], mixing: [views.mix], play: sides.filter((s) => s.on).map((s) => s.v), win: [views.win], solver: [views.my] }[G.screen] || []);
 
   // ---------- keys ----------
   const wake = () => { S.init(); if (!G.woke) { G.woke = true; S.music(G.screen === 'play' ? 'play' : 'title'); } };
@@ -307,6 +307,7 @@
         if (dx) { S.click(); pickWho(P.ids[(P.ids.indexOf(G.who) + dx + P.ids.length) % P.ids.length]); }
         if (go || k === 'Digit1') openOne();
         if (k === 'Digit2') openTwo();
+        if (k === 'Digit3') TC.my.open();
         break;
       case 'one':
         if (dx) { S.click(); focusOne(G.choice + dx); }
@@ -318,6 +319,9 @@
         if (dy) setMix(G.mixPick + dy);
         if (go) goTwo();
         if (k === 'Escape') home();
+        break;
+      case 'solver':
+        TC.my.key(k, dir, go);
         break;
       case 'mixing':
         if (k === 'Escape') home();
@@ -385,6 +389,8 @@
   $('pResume').onclick = () => setPause(false);
   $('pAgain').onclick = () => { setPause(false); again(); };
   $('againBtn').onclick = again;
+
+  TC.app = { $, G, S, P, show, home, toast, el, name, view: views.my };
 
   // ---------- go ----------
   $('logo').textContent = window.TC_TITLE.toUpperCase();

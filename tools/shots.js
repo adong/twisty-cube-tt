@@ -5,6 +5,12 @@ window.shot = function (s) {
   const play = () => { for (let i = 0; i < 100 && g.info().screen !== 'play'; i++) g.step(0.1); };
   g.G.manual = true; g.home(); $('toasts').textContent = '';
   if (s === 'title') { g.step(0.5); return; }
+  if (s === 'paint' || s === 'steps' || s === 'fixed') {
+    $('goMy').click(); $('myRandom').click();
+    if (s === 'paint') { TC.my.stickers().forEach((o, i) => { if (o.k.st.length > 1 && i % 3) o.s.c = -1; }); g.views.my.repaint(); document.querySelector('.paint').click(); } else $('mySolve').click();
+    if (s === 'fixed') for (let i = 0; i < 60 && g.info().screen !== 'win'; i++) { $('myNext').click(); g.step(1); }
+    $('toasts').textContent = ''; g.step(1.5); return;
+  }
   key(s === 'two' || s === 'duo' ? 'Digit2' : 'Digit1');
   if (s === 'mix') { $('goEasy').click(); g.step(0.9); return; }
   if (s === 'solo' || s === 'win') { $('goSolo').click(); play(); }
@@ -20,7 +26,7 @@ window.shot = function (s) {
 window.zhCheck = async function () {
   const wait = () => new Promise((r) => setTimeout(r, 60)), left = new Set(), was = Kit.lang.get();
   Kit.lang.set('zh');
-  for (const s of ['title', 'one', 'two', 'mix', 'solo', 'cpu', 'duo', 'win', 'lost']) {
+  for (const s of ['title', 'one', 'two', 'mix', 'solo', 'cpu', 'duo', 'win', 'lost', 'paint', 'steps', 'fixed']) {
     shot(s); await wait();
     if (s === 'duo') { window.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyT' })); await wait(); }
     Kit.lang.untranslated().forEach((t) => left.add(`${s}: ${t}`));
